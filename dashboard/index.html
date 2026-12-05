@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar v5</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="dot"></span> TOKEN LAUNCH RADAR <span class="ver">v5</span></div>
+    <h1>Which pre-token protocols are worth farming?</h1>
+    <p class="sub"><span id="h-ranked">198</span> pre-token protocols ranked by implied token value,
+    from the DefiLlama snapshot of <span id="h-asof">2026-11-14</span> alone. This page recomputes
+    the board from the packed model coefficients and checks it against board.json.</p>
+  </div>
+</header>
+
+<section class="headline">
+  <div class="wrap">
+    <h2>Nested-tested on the snapshot itself</h2>
+    <p class="hlede">Every penalty is re-tuned inside each fold, so these errors carry no tuning bias.
+    A term joins a model only when <strong>both</strong> held-out tests improve.</p>
+    <div class="cards">
+      <div class="card">
+        <div class="num" id="c-wfmiss">×2.66</div>
+        <div class="lab">value error, walk-forward</div>
+        <div class="note">median miss vs <span id="c-flat">×5.40</span> for a flat multiple</div>
+      </div>
+      <div class="card">
+        <div class="num" id="c-loomiss">×3.08</div>
+        <div class="lab">value error, leave-one-out</div>
+        <div class="note">fit on <span id="c-fittokens">95</span> traded tokens</div>
+      </div>
+      <div class="card">
+        <div class="num" id="c-brier">0.205</div>
+        <div class="lab">token-odds Brier, walk-forward</div>
+        <div class="note">vs <span id="c-brierbase">0.330</span> for the base rate</div>
+      </div>
+      <div class="card">
+        <div class="num" id="c-cov">85%</div>
+        <div class="lab">P10–P90 range coverage</div>
+        <div class="note">stated 80%, measured walk-forward</div>
+      </div>
+    </div>
+    <p class="verdict-line"><span id="c-kept">3 of 6 value terms and 6 of 9 odds terms</span> survived the dual test.
+    Every tested term is printed below — kept or not.</p>
+    <p class="newin"><strong>New in v5:</strong> a family-size term for the odds model — the log count of peers
+    sharing a protocol's family. Adding it cut walk-forward Brier <span id="c-fs-wf">0.219 → 0.205</span>,
+    and on the symbol-null peers that resemble the ranked targets, <span id="c-fs-sub">0.232 → 0.185</span>.
+    Value age/chains and odds age×size were tested and rejected.</p>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="kpis" id="kpis"></div>
+  <div class="integrity" id="integrity">Recomputing the board from the packed coefficients…</div>
+</section>
+
+<section class="wrap grid2">
+  <div class="panel">
+    <h3>How the ranking works</h3>
+    <p class="formula">implied value = TVL × fitted multiple × token odds</p>
+    <p><strong>Multiple</strong> — fitted on the <span id="f-tokens">95</span> tokens that already trade:
+    log(market cap / TVL) on a size curve, a ridge-shrunk category effect and ridge-shrunk 7-day growth.
+    At $100M TVL the curve gives <span id="f-mult100">×—</span>; category effects span
+    <span id="f-catr">×— to ×—</span> after shrinkage.</p>
+    <p><strong>Odds</strong> — a ridge logistic model over <span id="f-peers">442</span> peer protocols
+    (<span id="f-record">—</span> record a token): age, size curve, growth, family size, family effect
+    and category effect. Family size is counted inside each training fold while validating, and over
+    all peers when scoring the board.</p>
+    <p><strong>Farm verdict</strong> — expected drop plus a stated yield on parked capital, minus plan
+    fees and capital cost, per hour. FARM pays at least <span id="f-bar">$25</span>/h under
+    the scenario below; change the scenario and verdicts recompute.</p>
+  </div>
+  <div class="panel">
+    <h3>Accounting — 758 protocols, accounted</h3>
+    <table class="mini" id="lanes"></table>
+    <p class="small">Traded tokens fit the value model; peers fit the odds model; pre-token protocols
+    are ranked. All <span id="f-watch">40</span> watchlist protocols are on the board.</p>
+  </div>
+</section>
+
+<section class="wrap">
+  <h3 class="sec">Evidence — every term, both tests</h3>
+  <p class="small">Kept only when both columns improve. The control (another row's growth) must not help; it does not.</p>
+  <div class="grid2">
+    <div class="panel">
+      <h4>Value model — median miss factor (lower is better)</h4>
+      <table class="mini" id="vtests"></table>
+    </div>
+    <div class="panel">
+      <h4>Odds model — Brier score (lower is better)</h4>
+      <table class="mini" id="otests"></table>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h4>Range coverage — stated vs measured</h4>
+      <table class="mini" id="coverage"></table>
+      <p class="small">Ranges are conformal order statistics of walk-forward residuals. The expanding-window
+      check bands each later fold from earlier folds only.</p>
+    </div>
+    <div class="panel">
+      <h4>Reading the numbers</h4>
+      <p id="reading"></p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h3 class="sec">The board</h3>
+  <div class="controls">
+    <input id="q" type="search" placeholder="Search name or slug…">
+    <select id="fcat"><option value="">All categories</option></select>
+    <select id="fchain"><option value="">All chains</option></select>
+    <select id="fverdict">
+      <option value="">All verdicts</option><option>FARM</option><option>MARGINAL</option><option>SKIP</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="fwatch"> Watchlist only</label>
+    <select id="sort">
+      <option value="rank">Sort: rank</option>
+      <option value="implied">Sort: implied value</option>
+      <option value="odds">Sort: odds</option>
+      <option value="tvl">Sort: TVL</option>
+      <option value="perHour">Sort: $/h</option>
+    </select>
+  </div>
+  <div class="controls scenario">
+    <span class="scen-lab">Scenario</span>
+    <label>Ticket $<input id="s-ticket" type="number" min="100" step="100" value="10000"></label>
+    <label>Drop share %<input id="s-drop" type="number" min="0.1" step="0.1" value="7.8"></label>
+    <label>Horizon weeks<input id="s-weeks" type="number" min="1" step="1" value="12"></label>
+    <label>FARM bar $/h<input id="s-bar" type="number" min="1" step="1" value="25"></label>
+    <button id="s-reset" type="button">Reset scenario</button>
+    <button id="dl-csv" type="button">Download CSV</button>
+    <button id="dl-json" type="button">Download JSON</button>
+  </div>
+  <p class="small" id="board-count"></p>
+  <div class="tablewrap">
+    <table id="board">
+      <thead><tr>
+        <th data-k="rank">#</th><th data-k="name">Protocol</th><th data-k="tvl">TVL</th>
+        <th data-k="multiple">Multiple</th><th data-k="odds">Odds</th><th data-k="implied">Implied value</th>
+        <th>P10–P90 range</th><th>Rank range</th><th data-k="perHour">$/h</th><th>Verdict</th>
+      </tr></thead>
+      <tbody id="board-body"></tbody>
+    </table>
+  </div>
+  <div id="detail" class="detail" hidden></div>
+</section>
+
+<section class="wrap">
+  <h3 class="sec">Top farm plans</h3>
+  <p class="small">The five highest-ranked FARM rows under the current scenario, with full costed plans.
+  Every board row carries a plan like these — open any row above.</p>
+  <div id="farmplans"></div>
+</section>
+
+<section class="wrap grid2">
+  <div class="panel">
+    <h3>Method</h3>
+    <canvas id="scatter" width="520" height="340"></canvas>
+    <p class="small">Traded tokens: ln TVL against ln market cap, with the fitted size curve at zero
+    growth and no category effect. The spread around the curve is what the ×2.66 walk-forward miss measures.</p>
+    <p id="method"></p>
+  </div>
+  <div class="panel">
+    <h3>Limits, stated plainly</h3>
+    <ul class="limits">
+      <li>95 traded tokens is a small fit set; thin categories lean on shrinkage, and the size curve is the model's spine.</li>
+      <li>Odds labels record whether the snapshot shows a token for a peer — a proxy for launch propensity, not a promise.</li>
+      <li>Family size counts snapshot peers sharing a family key; a family with no peers scores as a singleton.</li>
+      <li>Farm economics use stated assumptions (drop share, yields, gas) — change the scenario above and watch verdicts move.</li>
+      <li>Implied values are model expectations, not prices; the P10–P90 and rank ranges are the honest uncertainty.</li>
+    </ul>
+    <h3>Reproducibility</h3>
+    <p class="small" id="repro"></p>
+  </div>
+</section>
+
+<footer class="wrap foot">
+  <p>Token Launch Radar v5 · built from the sealed snapshot only · board.json carries the same rows this page recomputes.</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
